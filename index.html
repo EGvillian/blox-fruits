@@ -722,7 +722,12 @@
       { id: 'code_redeemer', name: 'Promo Pioneer', desc: 'Redeem secret promo codes in-game.', icon: '🎁' },
       { id: 'boss_slayer', name: 'Boss Slayer', desc: 'Defeat your first island boss in combat.', icon: '👹' },
       { id: 'bounty_hunter', name: 'Bounty Hunter', desc: 'Earn 1,000 Bounty.', icon: '💰' },
-      { id: 'meteor_master', name: 'Meteor Caller', desc: 'Unleash ultimate meteor destruction.', icon: '☄️' }
+      { id: 'meteor_master', name: 'Meteor Caller', desc: 'Unleash ultimate meteor destruction.', icon: '☄️' },
+      { id: 'billionaire', name: 'Billionaire Tycoon', desc: 'Accumulate $1,000,000,000 cash. [Secret Hard Badge]', icon: '💎', secret: true },
+      { id: 'bounty_emperor', name: 'Bounty Emperor', desc: 'Reach 100,000 Bounty. [Secret Hard Badge]', icon: '🏴‍☠️', secret: true },
+      { id: 'max_stat_god', name: 'Stat God', desc: 'Reach Max 2550 in all 4 stats. [Secret Hard Badge]', icon: '⚡', secret: true },
+      { id: 'century_slayer', name: 'Centurion', desc: 'Defeat 100 enemies and bosses. [Secret Hard Badge]', icon: '🗡️', secret: true },
+      { id: 'gem_hoarder', name: 'Gem Hoarder', desc: 'Accumulate 1,000 Gems. [Secret Hard Badge]', icon: '💠', secret: true }
     ];
     const BADGE_MAP = Object.fromEntries(BADGE_DEFS.map(b => [b.id, b]));
 
@@ -984,6 +989,13 @@
       if ((currentUser.redeemedCodes?.length || 0) > 0 && !currentUser.badgesUnlocked.includes('code_redeemer')) unlockBadge('code_redeemer');
       if ((currentUser.defeatedBosses?.length || 0) > 0 && !currentUser.badgesUnlocked.includes('boss_slayer')) unlockBadge('boss_slayer');
       if ((currentUser.bounty || 0) >= 1000 && !currentUser.badgesUnlocked.includes('bounty_hunter')) unlockBadge('bounty_hunter');
+
+      // Hard Secret Badges Checks
+      if ((currentUser.cash || 0) >= 1000000000 && !currentUser.badgesUnlocked.includes('billionaire')) unlockBadge('billionaire');
+      if ((currentUser.bounty || 0) >= 100000 && !currentUser.badgesUnlocked.includes('bounty_emperor')) unlockBadge('bounty_emperor');
+      if (currentUser.stats.melee >= 2550 && currentUser.stats.defense >= 2550 && currentUser.stats.sword >= 2550 && currentUser.stats.fruit >= 2550 && !currentUser.badgesUnlocked.includes('max_stat_god')) unlockBadge('max_stat_god');
+      if ((currentUser.totalKills || 0) >= 100 && !currentUser.badgesUnlocked.includes('century_slayer')) unlockBadge('century_slayer');
+      if ((currentUser.gems || 0) >= 1000 && !currentUser.badgesUnlocked.includes('gem_hoarder')) unlockBadge('gem_hoarder');
     }
 
     function checkNewYearCountdown() {
@@ -1938,6 +1950,15 @@
       if (!Array.isArray(currentUser.badgesUnlocked)) currentUser.badgesUnlocked = [];
       box.innerHTML = BADGE_DEFS.map(b => {
         const unlocked = currentUser.badgesUnlocked.includes(b.id);
+        if (b.secret && !unlocked) {
+          return `<div class="p-3.5 rounded-2xl border bg-slate-950/40 border-slate-900 opacity-40 flex items-center gap-3">
+            <span class="text-3xl">🔒</span>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between"><div class="font-black text-sm text-slate-500">Secret Locked Badge</div><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-slate-600">HIDDEN</span></div>
+              <div class="text-xs text-slate-600 mt-0.5">Complete secret conditions to unlock this badge.</div>
+            </div>
+          </div>`;
+        }
         return `<div class="p-3.5 rounded-2xl border flex items-center gap-3 ${unlocked ? 'bg-slate-900/90 border-amber-400/60 shadow-lg' : 'bg-slate-950/60 border-slate-800 opacity-60'}">
           <span class="text-3xl">${b.icon}</span>
           <div class="flex-1 min-w-0">
@@ -2314,6 +2335,11 @@
         showToast('👑 Admin granted sword(s)!', 'gold');
       } else if (payload.kind === 'cash') { currentUser.cash = Math.max(0, currentUser.cash + Number(payload.amount || 0)); showToast('👑 Admin granted ' + fmtCash(payload.amount), 'gold'); }
       else if (payload.kind === 'stats') { currentUser.statPoints = Math.max(0, currentUser.statPoints + Number(payload.amount || 0)); showToast('👑 Admin granted +' + payload.amount + ' stats!', 'gold'); }
+      else if (payload.kind === 'setstatpoints') { currentUser.statPoints = Math.max(0, Number(payload.amount || 0)); showToast('👑 Admin set stat points to ' + currentUser.statPoints, 'gold'); }
+      else if (payload.kind === 'givebounty') { currentUser.bounty = Math.max(0, currentUser.bounty + Number(payload.amount || 0)); showToast('👑 Admin granted +' + payload.amount + ' bounty!', 'gold'); }
+      else if (payload.kind === 'setbounty') { currentUser.bounty = Math.max(0, Number(payload.amount || 0)); showToast('👑 Admin set bounty to ' + currentUser.bounty, 'gold'); }
+      else if (payload.kind === 'givegems') { currentUser.gems = Math.max(0, currentUser.gems + Number(payload.amount || 0)); showToast('👑 Admin granted +' + payload.amount + ' gems!', 'gold'); }
+      else if (payload.kind === 'setgems') { currentUser.gems = Math.max(0, Number(payload.amount || 0)); showToast('👑 Admin set gems to ' + currentUser.gems, 'gold'); }
       else if (payload.kind === 'setlvl') { currentUser.level = Math.max(1, Math.min(MAX_LEVEL, Number(payload.level || 1))); recalcVitals(currentUser); currentUser.hp = currentUser.maxHp; showToast('👑 Level set to ' + currentUser.level, 'gold'); }
       else if (payload.kind === 'god') { currentUser.godMode = typeof payload.value === 'boolean' ? payload.value : !currentUser.godMode; if (currentUser.godMode) { currentUser.hp = currentUser.maxHp; currentUser.en = currentUser.maxEn; } showToast(currentUser.godMode ? '👑 God Mode: ON' : 'God Mode: OFF', 'gold'); }
       else if (payload.kind === 'sea') { const s = Number(payload.sea || 1); if (payload.loading && s <= 3) startSeaLoading(s, 'You are being teleported to sea ' + s); else enterSea(s, true); }
@@ -2341,7 +2367,7 @@
       if (!isAdmin) return { msg: 'Access denied.', cls: 'text-rose-400' };
       const parts = String(raw || '').trim().split(/\s+/), cmd = (parts[0] || '').toLowerCase();
       if (cmd === '/clear') { termLogs = []; const el = document.getElementById('termLog'); if (el) el.innerHTML = ''; return { msg: 'Cleared.', cls: 'text-cyan-300' }; }
-      if (cmd === '/help') return { cls: 'text-cyan-300', msg: '/broadcast, /god, /giveadminfruit, /givefruit, /givesword, /givecash, /givestats, /setlvl, /sea, /broadcastsea 1218, /tp, /tpall, /tphere, /goto, /killentities, /killall, /meteor, /kick, /ban, /unban, /saveall, /clear' };
+      if (cmd === '/help') return { cls: 'text-cyan-300', msg: '/broadcast, /god, /giveadminfruit, /givefruit, /givesword, /givecash, /givestats, /setstatpoints, /givebounty, /setbounty, /givegems, /setgems, /setlvl, /sea, /broadcastsea 1218, /tp, /tpall, /tphere, /goto, /killentities, /killall, /meteor, /kick, /ban, /unban, /saveall, /clear' };
       if (cmd === '/saveall') { saveCurrentAccount({ snapshot: true, announce: true }); sendPeerPacket({ type: 'admin_action', target: 'all', payload: { kind: 'save' } }); return { msg: 'Forced save for all players.', cls: 'text-emerald-300' }; }
       if (cmd === '/broadcast') { const text = parts.slice(1).join(' '); showGlobalBroadcast(text, 'ADMIN ANNOUNCEMENT', 8, 'ADMIN ANNOUNCEMENT'); sendPeerPacket({ type: 'broadcast', text, title: 'ADMIN ANNOUNCEMENT', duration: 8, style: 'ADMIN ANNOUNCEMENT' }); return { msg: 'Broadcast sent.', cls: 'text-emerald-300' }; }
       if (cmd === '/god') return { msg: executeGrant(parts[1] || 'me', { kind: 'god' }), cls: 'text-amber-300' };
@@ -2350,7 +2376,12 @@
       if (cmd === '/givesword') return { msg: executeGrant(parts[1] || 'me', { kind: 'sword', swordId: (parts[2] || 'saber').toLowerCase() }), cls: 'text-emerald-300' };
       if (cmd === '/givecash') return { msg: executeGrant(parts[1] || 'me', { kind: 'cash', amount: parseFloat(parts[2] || '1000000') }), cls: 'text-emerald-300' };
       if (cmd === '/givestats') return { msg: executeGrant(parts[1] || 'me', { kind: 'stats', amount: parseInt(parts[2] || '100', 10) }), cls: 'text-emerald-300' };
-      if (cmd === '/setlvl') return { msg: executeGrant(parts[1] || 'me', { kind: 'setlvl', level: parseInt(parts[2] || '1', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/setstatpoints') return { msg: executeGrant(parts[1] || 'me', { kind: 'setstatpoints', amount: parseInt(parts[2] || '0', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/givebounty') return { msg: executeGrant(parts[1] || 'me', { kind: 'givebounty', amount: parseInt(parts[2] || '1000', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/setbounty') return { msg: executeGrant(parts[1] || 'me', { kind: 'setbounty', amount: parseInt(parts[2] || '0', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/givegems') return { msg: executeGrant(parts[1] || 'me', { kind: 'givegems', amount: parseInt(parts[2] || '50', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/setgems') return { msg: executeGrant(parts[1] || 'me', { kind: 'setgems', amount: parseInt(parts[2] || '0', 10) }), cls: 'text-emerald-300' };
+      if (cmd === '/setlvl') return { msg: executeGrant(parts[1] || 'me', { kind: 'setlvl', level: parseInt(parts[2] || '1', 10) }), cls: 'text-cyan-300' };
       if (cmd === '/sea') { const s = parts[2] === 'broadcast' ? 4 : parseInt(parts[2] || '1', 10); return { msg: executeGrant(parts[1] || 'me', { kind: 'sea', sea: s, loading: s <= 3 }), cls: 'text-cyan-300' }; }
       if (cmd === '/broadcastsea') { if (parts[1] === BROADCAST_PASS) { broadcastAccessGranted = true; enterSea(4, true); return { msg: 'Entered Broadcast Sea.', cls: 'text-amber-300' }; } promptBroadcastSea(); return { msg: 'Password modal opened.', cls: 'text-amber-300' }; }
       if (cmd === '/tp' || cmd === '/tphere' || cmd === '/bring') return { msg: executeGrant(parts[1] || 'all', { kind: 'teleport', sea: currentSea, x: currentUser.x + 50, y: currentUser.y }), cls: 'text-cyan-300' };
@@ -2403,10 +2434,24 @@
               </div>
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 flex gap-2 items-center"><input id="admLvlInput" type="number" min="1" max="2550" value="${currentUser.level}" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admSetLvlBtn" type="button" class="btn-game px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Set Level</button></div>
-            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 flex gap-2 items-center"><input id="admStatAmt" type="number" value="100" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admGiveStatBtn" type="button" class="btn-game px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Give Stat Points</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2">
+              <div class="text-xs font-black text-amber-300">Stat Points Controls</div>
+              <div class="flex gap-1.5"><input id="admStatAmt" type="number" value="100" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admGiveStatBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Give</button></div>
+              <div class="flex gap-1.5"><input id="admSetStatAmt" type="number" value="0" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admSetStatBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black">Set</button></div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2">
+              <div class="text-xs font-black text-amber-300">Bounty Controls</div>
+              <div class="flex gap-1.5"><input id="admBountyAmt" type="number" value="1000" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admGiveBountyBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Give</button></div>
+              <div class="flex gap-1.5"><input id="admSetBountyAmt" type="number" value="0" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admSetBountyBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black">Set</button></div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 space-y-2">
+              <div class="text-xs font-black text-cyan-300">Gems Controls</div>
+              <div class="flex gap-1.5"><input id="admGemAmt" type="number" value="50" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admGiveGemBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Give</button></div>
+              <div class="flex gap-1.5"><input id="admSetGemAmt" type="number" value="0" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admSetGemBtn" type="button" class="btn-game px-3 py-2 rounded-xl bg-cyan-500 text-slate-950 text-xs font-black">Set</button></div>
+            </div>
           </div>
+          <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-700 flex gap-2 items-center"><input id="admLvlInput" type="number" min="1" max="2550" value="${currentUser.level}" class="flex-1 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" /><button id="admSetLvlBtn" type="button" class="btn-game px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Set Level</button></div>
         </div>`;
         const sel = document.getElementById('admTarget'); sel.onchange = () => { adminTarget = sel.value; };
         document.getElementById('admGrantAdminFruit').onclick = () => executeGrant(sel.value, { kind: 'fruit', fruitId: 'destroyer', perm: true });
@@ -2420,8 +2465,13 @@
         document.getElementById('admGiveSwordBtn').onclick = () => executeGrant(sel.value, { kind: 'sword', swordId: document.getElementById('admSwordSel').value });
         document.getElementById('admGiveAllSwordsBtn').onclick = () => executeGrant(sel.value, { kind: 'sword', swordId: 'all' });
         document.getElementById('admGiveCashBtn').onclick = () => executeGrant(sel.value, { kind: 'cash', amount: parseFloat(document.getElementById('admCashAmt').value || '0') });
-        document.getElementById('admSetLvlBtn').onclick = () => executeGrant(sel.value, { kind: 'setlvl', level: parseInt(document.getElementById('admLvlInput').value || '1', 10) });
         document.getElementById('admGiveStatBtn').onclick = () => executeGrant(sel.value, { kind: 'stats', amount: parseInt(document.getElementById('admStatAmt').value || '100', 10) });
+        document.getElementById('admSetStatBtn').onclick = () => executeGrant(sel.value, { kind: 'setstatpoints', amount: parseInt(document.getElementById('admSetStatAmt').value || '0', 10) });
+        document.getElementById('admGiveBountyBtn').onclick = () => executeGrant(sel.value, { kind: 'givebounty', amount: parseInt(document.getElementById('admBountyAmt').value || '1000', 10) });
+        document.getElementById('admSetBountyBtn').onclick = () => executeGrant(sel.value, { kind: 'setbounty', amount: parseInt(document.getElementById('admSetBountyAmt').value || '0', 10) });
+        document.getElementById('admGiveGemBtn').onclick = () => executeGrant(sel.value, { kind: 'givegems', amount: parseInt(document.getElementById('admGemAmt').value || '50', 10) });
+        document.getElementById('admSetGemBtn').onclick = () => executeGrant(sel.value, { kind: 'setgems', amount: parseInt(document.getElementById('admSetGemAmt').value || '0', 10) });
+        document.getElementById('admSetLvlBtn').onclick = () => executeGrant(sel.value, { kind: 'setlvl', level: parseInt(document.getElementById('admLvlInput').value || '1', 10) });
       } else if (adminTab === 'world') {
         body.innerHTML = `<div class="space-y-4">
           <div class="flex flex-wrap gap-2 items-center p-3 rounded-2xl bg-slate-900/90 border border-slate-700"><select id="admWorldTarget" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">${getTargetOptionsHTML()}</select><label class="inline-flex items-center gap-1.5 text-xs text-slate-300"><input id="admUseLoading" type="checkbox" checked /> 5s Loading Screen</label></div>
